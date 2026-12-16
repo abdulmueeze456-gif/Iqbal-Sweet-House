@@ -370,6 +370,10 @@
 
         modal.classList.add("show");
 
+        if (typeof window.trackMetaViewContent === "function") {
+            window.trackMetaViewContent(name, price, "PKR");
+        }
+
     }
 
 
@@ -513,6 +517,14 @@ const trackedItem = cart.find(
 );
 
 if (trackedItem) {
+    if (typeof window.trackMetaAddToCart === "function") {
+        window.trackMetaAddToCart(
+            trackedItem.name,
+            trackedItem.price,
+            modalQuantity,
+            selectedWeight
+        );
+    }
     trackAddToCart(
         trackedItem.name,
         trackedItem.price,
@@ -583,6 +595,9 @@ function trackAddToCart(name, price, quantity = 1, weight = 1) {
         }
         saveCart();
         updateCartCount();
+        if (typeof window.trackMetaAddToCart === "function") {
+            window.trackMetaAddToCart(name, price, 1, weight);
+        }
         recordStoreAnalytics("add_to_cart", {
             items: [{ name, price: Number(price), quantity: 1, weight }]
         });
@@ -957,6 +972,13 @@ function trackAddToCart(name, price, quantity = 1, weight = 1) {
     }
 
     saveCart();
+
+    if (!window.__iqbalMetaCheckoutStarted) {
+        window.__iqbalMetaCheckoutStarted = true;
+        if (typeof window.trackMetaInitiateCheckout === "function") {
+            window.trackMetaInitiateCheckout(cart);
+        }
+    }
 
     recordStoreAnalytics("begin_checkout", {
         items: cart.map(item => ({
@@ -1371,13 +1393,22 @@ function trackAddToCart(name, price, quantity = 1, weight = 1) {
 firebaseOrder.createdAt =
     window.firebaseServerTimestamp();
 
-    await window.firebaseAddDoc(
+    const savedOrder = await window.firebaseAddDoc(
         window.firebaseCollection(
             window.firebaseDB,
             "orders"
         ),
         firebaseOrder
     );
+
+    if (
+        savedOrder &&
+        savedOrder.id &&
+        typeof window.trackMetaPurchase === "function"
+    ) {
+        // currentOrder.total is the saved product subtotal; delivery is confirmed separately.
+        window.trackMetaPurchase(savedOrder.id, currentOrder.total, currentOrder.items);
+    }
 
 }
 catch (error) {
@@ -1899,6 +1930,10 @@ catch (error) {
             "Rs. " + twoPound.toLocaleString();
 
         modal.style.display = "flex";
+
+        if (typeof window.trackMetaViewContent === "function") {
+            window.trackMetaViewContent(name, onePound, "PKR");
+        }
     }
 
 
@@ -2027,6 +2062,10 @@ catch (error) {
 
 
         modal.style.display = "flex";
+
+        if (typeof window.trackMetaViewContent === "function") {
+            window.trackMetaViewContent(name, selectedBread.smallPrice, "PKR");
+        }
 
         document.body.style.overflow = "hidden";
     }
